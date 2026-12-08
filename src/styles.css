@@ -449,3 +449,8 @@ button.toggle.on { background: var(--accent); border-color: var(--accent); color
 .clock.low { color: var(--danger); }
 .clock.running.low { background: var(--danger); border-color: var(--danger); color: #fff; }
 .muted-note { font-size: 0.78rem; color: var(--muted); }
+
+/* History menu (top right): rating, last change and recent games in one dropdown */
+.history-toggle { font-weight: 600; }
+.history-rating { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--border); }
+.history-rating .games-provisional { flex-basis: 100%; }

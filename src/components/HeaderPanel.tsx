@@ -24,22 +24,22 @@ function Change({ value }: { value: number }) {
 const shortDate = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
 
-/** Top-right panel, as wide as the right column: theme picker, rating, and the last 10 games. */
+/** Top-right panel, as wide as the right column: theme picker and a History menu (rating, last change, last 10 games). */
 export function HeaderPanel({ themeId, onThemeChange, rating }: Props) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
-  // Close the games list on a click outside it, or on Escape.
+  // Close the History menu on a click or tap outside it, or on Escape.
   useEffect(() => {
     if (!open) return;
-    const onDown = (e: MouseEvent) => {
+    const onDown = (e: PointerEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-    document.addEventListener('mousedown', onDown);
+    document.addEventListener('pointerdown', onDown);
     document.addEventListener('keydown', onKey);
     return () => {
-      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('pointerdown', onDown);
       document.removeEventListener('keydown', onKey);
     };
   }, [open]);
@@ -63,42 +63,50 @@ export function HeaderPanel({ themeId, onThemeChange, rating }: Props) {
         </select>
       </label>
 
-      <div className="rating-block" title={help}>
-        <div className="rating-line">
-          <span className="rating-label">Rating</span>
-          <span className="rating-value">{rating?.rating ?? START_RATING}</span>
-          {rating?.lastChange != null && <Change value={rating.lastChange} />}
-        </div>
-        <button
-          id="games-toggle"
-          className="games-toggle"
-          aria-expanded={open}
-          onClick={() => setOpen((o) => !o)}
-          disabled={games === 0}
-        >
-          {games === 0 ? 'no games yet' : `${games} game${games === 1 ? '' : 's'}`} <span aria-hidden="true">{open ? '▴' : '▾'}</span>
-        </button>
-      </div>
+      <button
+        id="history-toggle"
+        className="history-toggle"
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        onClick={() => setOpen((o) => !o)}
+      >
+        History <span aria-hidden="true">{open ? '▴' : '▾'}</span>
+      </button>
 
-      {open && rating && (
-        <div className="games-list" role="dialog" aria-label="Last games">
-          <div className="games-list-head">
-            <strong>Last {rating.recent.length} games</strong>
-            {rating.provisional && <span className="games-provisional">provisional until {PROVISIONAL_GAMES} games</span>}
+      {open && (
+        <div className="games-list" role="dialog" aria-label="History">
+          <div className="history-rating" title={help}>
+            <span className="rating-label">Rating</span>
+            <span className="rating-value">{rating?.rating ?? START_RATING}</span>
+            {rating?.lastChange != null && <Change value={rating.lastChange} />}
+            <span className="games-provisional">
+              {games === 0
+                ? 'no rated games yet'
+                : `${games} rated game${games === 1 ? '' : 's'}${rating?.provisional ? ` · provisional until ${PROVISIONAL_GAMES}` : ''}`}
+            </span>
           </div>
-          <ol>
-            {rating.recent.map((g, i) => (
-              <li key={g.gameId ?? i}>
-                <span className={`outcome ${g.outcome}`}>{OUTCOME[g.outcome]}</span>
-                <Change value={g.change} />
-                <span className="games-after">{g.ratingAfter}</span>
-                <span className="games-meta">
-                  vs {g.engineLabel ?? 'Stockfish'} · {g.myColor === 'white' ? 'White' : 'Black'}
-                  {g.playedAt ? ` · ${shortDate(g.playedAt)}` : ''}
-                </span>
-              </li>
-            ))}
-          </ol>
+          {rating && rating.recent.length > 0 ? (
+            <>
+              <div className="games-list-head">
+                <strong>Last {rating.recent.length} games</strong>
+              </div>
+              <ol>
+                {rating.recent.map((g, i) => (
+                  <li key={g.gameId ?? i}>
+                    <span className={`outcome ${g.outcome}`}>{OUTCOME[g.outcome]}</span>
+                    <Change value={g.change} />
+                    <span className="games-after">{g.ratingAfter}</span>
+                    <span className="games-meta">
+                      vs {g.engineLabel ?? 'Stockfish'} · {g.myColor === 'white' ? 'White' : 'Black'}
+                      {g.playedAt ? ` · ${shortDate(g.playedAt)}` : ''}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </>
+          ) : (
+            <p className="games-provisional">Finish a rated game (no coaching, no take-backs) to start your history.</p>
+          )}
         </div>
       )}
     </div>
